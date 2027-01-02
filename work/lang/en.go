@@ -1780,6 +1780,8 @@ var en = map[string]string{
 	"箭头颜色":                   "Arrow color",
 	"大小":                     "Size",
 	"箭头大小":                   "Arrow size",
+	"长度（像素）":                 "Length (px)",
+	"留空则贯穿整张图":               "Leave empty to cross the whole chart",
 	"箭头旁边的文字，可以不写":           "Text beside the arrow, optional",
 	"标注的框和背景在「样式」里改。":        "The callout's border and background are on the Style tab.",
 	"指向":   "Points at",

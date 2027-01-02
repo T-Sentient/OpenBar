@@ -1061,6 +1061,8 @@ var es = map[string]string{
 	"真实交易 %s %s":     "Real %s %s",
 	"策略":             "Estrategias",
 	"箭头大小":           "Tamaño de flecha",
+	"长度（像素）":         "Longitud (px)",
+	"留空则贯穿整张图":       "Déjalo vacío para cruzar todo el gráfico",
 	"线型":             "Estilo de línea",
 	"线宽":             "Grosor de línea",
 	"线色":             "Color de línea",

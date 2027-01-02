@@ -1746,6 +1746,8 @@ var vi = map[string]string{
 	"箭头颜色":                   "Màu mũi tên",
 	"大小":                     "Kích thước",
 	"箭头大小":                   "Cỡ mũi tên",
+	"长度（像素）":                 "Độ dài (px)",
+	"留空则贯穿整张图":               "Để trống để kéo qua toàn bộ biểu đồ",
 	"箭头旁边的文字，可以不写":           "Chữ bên cạnh mũi tên, không bắt buộc",
 	"标注的框和背景在「样式」里改。":        "Viền và nền của chú thích chỉnh trong tab Kiểu.",
 	"指向":   "Trỏ tới",

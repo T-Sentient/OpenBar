@@ -46,6 +46,7 @@ type drawing struct {
 	// How it looks, as its settings dialog sets it (drawing_style.go); a
 	// zero is the kind's default.
 	Style     int      `json:",omitzero"` // lineSolid, lineDashed, lineDotted
+	Length    float64  `json:",omitzero"` // a cross's lines', in DIPs centred on its point; 0, across the plot
 	ExtL      bool     `json:",omitzero"` // the line runs on to the left
 	ExtR      bool     `json:",omitzero"` // and to the right
 	Back      tri      `json:",omitzero"` // the background
@@ -417,6 +418,16 @@ func forkLines(xy func(point) (float32, float32), plot ui.Rect, d *drawing) (lin
 	return lines
 }
 
+// crossEnds are where cross d's lines through x0, y0 end: its one across at l
+// and r, its one down at t and b.
+func crossEnds(d *drawing, x0, y0 float32, plot ui.Rect) (l, t, r, b float32) {
+	if d.Length > 0 {
+		half := float32(d.Length / 2)
+		return x0 - half, y0 - half, x0 + half, y0 + half
+	}
+	return plot.X, plot.Y, plot.X + plot.W, plot.Y + plot.H
+}
+
 // hitTolerance is how near, in DIPs, the pointer must be to a line to take it.
 const hitTolerance = 6
 
@@ -436,7 +447,8 @@ func (a *application) hits(m mapper, d *drawing, x, y float32) bool {
 	case "vline":
 		return math.Abs(float64(x-x0)) <= float64(tol)
 	case "cross":
-		return math.Abs(float64(y-y0)) <= float64(tol) || math.Abs(float64(x-x0)) <= float64(tol)
+		l, t, r, b := crossEnds(d, x0, y0, ui.Rect{W: m.w, H: m.h})
+		return near(l, y0, r, y0) || near(x0, t, x0, b)
 	case "avwap":
 		return a.hitAVWAP(m, d, x, y)
 	case "text", "arrow_up", "arrow_down", "price_label":
@@ -923,8 +935,9 @@ func (a *application) drawOne(p *ui.Painter, plot ui.Rect, m mapper, k palette, 
 		lineText(p, d, x0, plot.Y+plot.H, x0, plot.Y, textColor(d, col))
 		return
 	case "cross":
-		strokeLine(p, left, y0, right, y0, w, col, style)
-		strokeLine(p, x0, plot.Y, x0, plot.Y+plot.H, w, col, style)
+		l, t, r, b := crossEnds(d, x0, y0, plot)
+		strokeLine(p, l, y0, r, y0, w, col, style)
+		strokeLine(p, x0, t, x0, b, w, col, style)
 		return
 	case "avwap":
 		a.drawAVWAP(p, plot, m, k, d)
