@@ -2961,6 +2961,8 @@ var en = map[string]string{
 	"取消选择起点":               "Stop picking the start",
 	"前一天":                  "Day before",
 	"后一天":                  "Day after",
+	"左移一根K线":               "Pan left one bar",
+	"右移一根K线":               "Pan right one bar",
 
 	"斐波那契趋势扩展": "Fib trend extension",
 	"斐波那契时间周期": "Fib time zone",

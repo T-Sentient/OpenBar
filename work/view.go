@@ -1254,6 +1254,25 @@ func (a *application) latestButton(k palette, steps *ui.Signal[float32]) {
 	b.OnClick(a.showLatest)
 }
 
+// onChartView moves cl's view by change, given how many bars there are, as a
+// drag would: the charts synced to it follow, and older bars come near the
+// first one.
+func (a *application) onChartView(cl *cell, change func(n int)) {
+	a.on(cl, func() {
+		bs, _ := a.displayBars()
+		n := len(bs)
+		if n == 0 {
+			return
+		}
+		change(n)
+		a.clampView(&a.view, a.plotW, n)
+		a.syncTime()
+		cl.repaintData()
+		a.syncChart()
+		a.publishUI()
+	})
+}
+
 // showLatest goes back to the newest bar, the zoom and the prices as they are.
 func (a *application) showLatest() {
 	a.gotoAt, a.leftAt = 0, 0
@@ -1347,17 +1366,7 @@ func (a *application) zoomBar(k palette, chart ui.Element, near *ui.Signal[bool]
 	action := func(button ui.Element, change func(n int)) {
 		button.OnClick(func() {
 			a.setActive(slices.Index(a.cells, cl))
-			a.on(cl, func() {
-				bars, _ := a.displayBars()
-				n := len(bars)
-				if n == 0 {
-					return
-				}
-				change(n)
-				a.clampView(&a.view, a.plotW, n)
-				a.syncTime()
-				cl.chartEl.Repaint()
-			})
+			a.onChartView(cl, change)
 		})
 	}
 	action(in, func(n int) { a.view.zoom(zoomPerNotch, a.plotW/2, a.plotW, n, a.widest()) })

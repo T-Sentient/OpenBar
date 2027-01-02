@@ -284,6 +284,8 @@ var es = map[string]string{
 	"分时图":        "Gráfico intradía",
 	"前一天":        "Día anterior",
 	"后一天":        "Día siguiente",
+	"左移一根K线":     "Mover una vela a la izquierda",
+	"右移一根K线":     "Mover una vela a la derecha",
 	"更新":         "Actualizaciones",
 	"打开下载页":      "Abrir la página de descargas",
 	"关闭警报":       "Cerrar alertas",

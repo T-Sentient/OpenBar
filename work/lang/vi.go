@@ -2911,6 +2911,8 @@ var vi = map[string]string{
 	"取消选择起点":               "Hủy chọn điểm bắt đầu",
 	"前一天":                  "Ngày trước",
 	"后一天":                  "Ngày sau",
+	"左移一根K线":               "Dịch sang trái một nến",
+	"右移一根K线":               "Dịch sang phải một nến",
 
 	"斐波那契趋势扩展": "Fibonacci mở rộng theo xu hướng",
 	"斐波那契时间周期": "Múi giờ Fibonacci",
