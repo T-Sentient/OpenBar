@@ -82,6 +82,7 @@ func (a *application) openSettings() {
 	a.mailBefore, a.mailTest = a.set.Mail, mailTest{gen: a.mailTest.gen + 1}
 	a.beforeTq = [2]string{a.set.TqUser, a.set.TqPass}
 	a.twelveBefore, a.twelveCheck = a.set.TwelveData, twelveCheck{}
+	a.bridgeForm = bridgeForm{before: slices.Clone(a.set.Bridges), checks: map[string]*bridgeCheck{}}
 	a.ashareBefore, a.usSourceBefore = a.set.AShareSource, a.set.USSource
 	a.beforeAPI, a.beforeAPIPort, a.aiScriptsBefore = a.set.LocalAPI, a.set.LocalAPIPort, a.set.AIScripts
 	a.apiPortInput = strconv.Itoa(localAPIPort(a.set.LocalAPIPort))
@@ -157,7 +158,14 @@ func (a *application) closeSettings(keep bool) {
 				a.reconnect()
 			}
 		}
+		for i := range a.set.Bridges {
+			b := &a.set.Bridges[i]
+			b.URL, b.Key, b.Name = strings.TrimSpace(b.URL), strings.TrimSpace(b.Key), strings.TrimSpace(b.Name)
+		}
 		a.save()
+		if !slices.Equal(a.set.Bridges, a.bridgeForm.before) {
+			a.applyBridges()
+		}
 		if a.set.Oanda != a.oandaBefore {
 			a.applyOanda()
 		}
@@ -177,6 +185,7 @@ func (a *application) closeSettings(keep bool) {
 		a.set.Proxy, a.set.Mail = a.proxyBefore, a.mailBefore
 		a.set.TqUser, a.set.TqPass = a.beforeTq[0], a.beforeTq[1]
 		a.set.TwelveData = a.twelveBefore
+		a.set.Bridges = a.bridgeForm.before
 		a.set.AShareSource, a.set.USSource = a.ashareBefore, a.usSourceBefore
 		a.set.LocalAPI, a.set.LocalAPIPort, a.set.AIScripts = a.beforeAPI, a.beforeAPIPort, a.aiScriptsBefore
 		a.apiPortInput = strconv.Itoa(localAPIPort(a.set.LocalAPIPort))
@@ -727,8 +736,8 @@ func validateKlineCacheInput(input string) (int, bool) {
 }
 
 // dataPage is the 快期 account China's futures come with, from
-// Shinnytech's market data (天勤), the user's Twelve Data key and OANDA's
-// account.
+// Shinnytech's market data (天勤), the user's Twelve Data key, OANDA's
+// account and the data sources of the user's own.
 func (a *application) dataPage(t *ui.Theme, k palette) {
 	section(t, "股票")
 	row("A 股数据源", func() {
@@ -758,6 +767,7 @@ func (a *application) dataPage(t *ui.Theme, k palette) {
 	})
 	a.twelveSection(t, k)
 	a.oandaSettings(t, k)
+	a.bridgeSection(t, k)
 }
 
 // oandaEnvs are the two accounts OANDA takes: the practice one, and the live.

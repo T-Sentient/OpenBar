@@ -113,6 +113,13 @@ func (a *application) newsQuery(sym string) string {
 	if in, ok := market.InstrumentOf(sym); ok && in.Ticker != "" {
 		return in.Ticker
 	}
+	if market.IsBridge(sym) { // by the name TradingView has for it, where the source told that
+		in, _ := a.instrumentOf(sym)
+		if known, _ := market.InstrumentOf(market.FromTradingView(in.Alias)); known.Ticker != "" {
+			return known.Ticker
+		}
+		return in.Code
+	}
 	base, _ := a.names(sym)
 	base = strings.ToUpper(strings.TrimSpace(base))
 	if trimmed := strings.TrimLeft(base, "0123456789"); trimmed != "" {

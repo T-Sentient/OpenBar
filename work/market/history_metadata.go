@@ -75,25 +75,15 @@ func (h History) Instrument(symbol string) (Instrument, error) {
 	if meta.Version != 1 {
 		return bad(errors.New(lang.T("不支持此元数据版本，请使用版本 1")))
 	}
-	if meta.Timezone == "" || meta.Timezone == "Local" || strings.HasPrefix(meta.Timezone, "/") {
-		return bad(errors.New(lang.T("timezone 必须是有效的 IANA 时区名称")))
-	}
-	loc, err := time.LoadLocation(meta.Timezone)
-	if err != nil {
-		return bad(errors.New(lang.T("timezone 必须是有效的 IANA 时区名称")))
-	}
-	parse := func(s string) (time.Duration, error) {
-		v, err := time.Parse("15:04", s)
-		if err != nil || v.Format("15:04") != s {
-			return 0, errors.New(lang.F("交易时段时间 %q 无效，请使用 HH:MM 格式", s))
-		}
-		return time.Duration(v.Hour())*time.Hour + time.Duration(v.Minute())*time.Minute, nil
-	}
-	opens, err := parse(meta.Open)
+	loc, err := zoneNamed(meta.Timezone)
 	if err != nil {
 		return bad(err)
 	}
-	closes, err := parse(meta.Close)
+	opens, err := timeOfDay(meta.Open)
+	if err != nil {
+		return bad(err)
+	}
+	closes, err := timeOfDay(meta.Close)
 	if err != nil {
 		return bad(err)
 	}
@@ -110,6 +100,24 @@ func (h History) Instrument(symbol string) (Instrument, error) {
 	// Local history has no execution semantics: do not infer a contract
 	// multiplier from its trading session. Keep its existing history category.
 	return in, nil
+}
+
+// zoneNamed is the IANA time zone name, as a market's metadata names it.
+func zoneNamed(name string) (*time.Location, error) {
+	loc, err := time.LoadLocation(name)
+	if err != nil || name == "" || name == "Local" || strings.HasPrefix(name, "/") {
+		return nil, errors.New(lang.T("timezone 必须是有效的 IANA 时区名称"))
+	}
+	return loc, nil
+}
+
+// timeOfDay is s, HH:MM, as a time since midnight.
+func timeOfDay(s string) (time.Duration, error) {
+	v, err := time.Parse("15:04", s)
+	if err != nil || v.Format("15:04") != s {
+		return 0, errors.New(lang.F("交易时段时间 %q 无效，请使用 HH:MM 格式", s))
+	}
+	return time.Duration(v.Hour())*time.Hour + time.Duration(v.Minute())*time.Minute, nil
 }
 
 // historySessionKey depends on every aggregation-relevant metadata field,

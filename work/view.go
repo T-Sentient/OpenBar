@@ -702,6 +702,10 @@ func (a *application) feedTip(sym string) string {
 	m := a.feedMeta(sym)
 	src, mins := lang.T(m.Source), int(m.Delay.Minutes())
 	switch {
+	case market.IsBridge(sym) && m.Delay > 0:
+		return lang.F("行情来自你添加的数据源 %s，延迟 %d 分钟", src, mins)
+	case market.IsBridge(sym):
+		return lang.F("行情来自你添加的数据源 %s", src)
 	case market.IsHistory(sym):
 		return lang.T("来自本机 history 文件夹里的分钟线，不是实时行情")
 	case market.IsCanada(sym):
@@ -1120,6 +1124,9 @@ func (a *application) chart(t *ui.Theme, k palette) {
 						ui.Button(lang.T("填写快期账号")).OnClick(func() {
 							a.openSettingsPage("数据源")
 						})
+					}
+					if market.IsBridge(a.symbol) {
+						a.bridgeSettingsButton(market.BridgeSlug(a.symbol))
 					}
 				})
 			case len(a.bars) == 0:
@@ -2047,6 +2054,10 @@ func (a *application) results(t *ui.Theme, k palette) {
 	if mt5 {
 		a.mt5Note(t)
 	}
+	noted := mt5
+	if src := a.bridge(market.BridgeSlug(f.exchange)); market.IsBridge(f.exchange) && src != nil {
+		noted = a.bridgeNote(t, src, q)
+	}
 	if f != a.searchShown {
 		a.searchShown, a.searchIdx, a.searchReveal = f, 0, true
 	}
@@ -2070,10 +2081,10 @@ func (a *application) results(t *ui.Theme, k palette) {
 	a.qb.selected = ui.NewSignal(selected)
 	if len(shown) == 0 && len(historyErrors) == 0 {
 		switch {
-		case mt5:
+		case noted && !a.bridgeAsking(q):
 		case q == "":
 			note(lang.T("没有可浏览的品种"))
-		case a.allState < 2 || a.perpState < 2 && a.perpState != 0 || a.usAsking == q || a.zhAsking == q:
+		case a.allState < 2 || a.perpState < 2 && a.perpState != 0 || a.usAsking == q || a.zhAsking == q || a.bridgeAsking(q):
 			note(lang.F("正在搜索「%s」…", q))
 		default:
 			note(lang.F("没有找到「%s」", q))

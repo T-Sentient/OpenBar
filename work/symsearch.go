@@ -16,8 +16,13 @@ type searchFilter struct{ query, kind, exchange string }
 
 // filter is what the search for q shows: the category and exchange picked
 // last, kept in the settings as TradingView keeps them.
+// A source of the user's own that is gone is not one.
 func (a *application) filter(q string) searchFilter {
-	return searchFilter{q, a.set.SearchKind, a.set.SearchExchange}
+	ex := a.set.SearchExchange
+	if market.IsBridge(ex) && a.bridge(market.BridgeSlug(ex)) == nil {
+		ex = ""
+	}
+	return searchFilter{q, a.set.SearchKind, ex}
 }
 
 // oandaSections are OANDA's own, as the search parts them: its pairs, the
@@ -396,7 +401,7 @@ func (a *application) symbolFilters(t *ui.Theme, k palette, field ui.Element) {
 func (a *application) exchangeMenu(t *ui.Theme, k palette, field ui.Element) {
 	c := ui.Current()
 	var venues []option
-	for _, ex := range searchVenues {
+	for _, ex := range slices.Concat(searchVenues, a.bridgeVenues()) {
 		if ex.offers(a.set.SearchKind) {
 			venues = append(venues, ex.option)
 		}
@@ -534,7 +539,7 @@ func (a *application) pickRow(t *ui.Theme, k palette, sym string) {
 				ui.Text(a.kindTag(sym)).Style(mygostyle.FontSize(11), mygostyle.FontWeight(500), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true), mygostyle.NoShrink(true), mygostyle.Padding(1, 6), mygostyle.Radius(4), mygostyle.Background(k.line.Alpha(0.6)))
 			})
 		})
-		ui.Text(venueName(sym)).Style(mygostyle.FontSize(14), mygostyle.TextColor(t.Text), mygostyle.SingleLine(true), mygostyle.NoShrink(true))
+		ui.Text(a.venueName(sym)).Style(mygostyle.FontSize(14), mygostyle.TextColor(t.Text), mygostyle.SingleLine(true), mygostyle.NoShrink(true))
 		a.watchToggle(t, k, sym).OnClick(func() {
 			if a.watched(sym) {
 				a.unwatch(sym)
@@ -547,10 +552,12 @@ func (a *application) pickRow(t *ui.Theme, k palette, sym string) {
 }
 
 // kindTag is what sym is, for its row in the symbol search: 现货, 永续,
-// 期货, 债券, 指数, 外汇 or 股票.
+// 期货, 债券, 指数, 外汇 or 股票; 自定义 for a source's of the user's own.
 func (a *application) kindTag(sym string) string {
 	in, _ := market.InstrumentOf(sym)
 	switch {
+	case market.IsBridge(sym):
+		return lang.T("自定义")
 	case market.IsPerp(sym):
 		return a.perpKind(sym)
 	case market.IsTreasury(sym):
@@ -568,7 +575,10 @@ func (a *application) kindTag(sym string) string {
 }
 
 // venueName is where sym trades, by the name the exchange filter gives it.
-func venueName(sym string) string {
+func (a *application) venueName(sym string) string {
+	if market.IsBridge(sym) {
+		return a.bridgeName(market.BridgeSlug(sym))
+	}
 	ex := symbolExchange(sym)
 	for _, v := range searchVenues {
 		if v.key == ex {
@@ -602,6 +612,7 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 	a.symShown = true
 	if first {
 		a.loadMT5()
+		a.loadBridges()
 	}
 	compare := a.symSearchCompare
 	size := c.Size()
@@ -690,6 +701,7 @@ func (a *application) symbolSearch(t *ui.Theme, k palette) {
 				a.loadStocks()
 				a.searchUS(q)
 				a.searchZh(q)
+				a.searchBridges(q)
 			})
 			type sources struct {
 				gen, all, perps int

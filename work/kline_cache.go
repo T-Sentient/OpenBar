@@ -130,6 +130,8 @@ func (a *application) klineProfile(sym string) (source, kind, profile string) {
 		source, kind, profile = "Exness", "cfd", "default"
 	case market.IsMT5(sym):
 		source, kind, profile = "MT5", "cfd", "default"
+	case market.IsBridge(sym):
+		source, kind, profile = "Bridge", "custom", "default"
 	case market.IsHistory(sym):
 		source, kind, profile = "HIST", "local", "default"
 	case market.IsPSX(sym):

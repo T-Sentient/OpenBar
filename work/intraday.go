@@ -200,7 +200,7 @@ func dayWindowFor(sym string, t int64, in market.Instrument, ok bool) (from, ope
 		return open, open, close, in.Minutes()
 	}
 	from = open - 10*60_000
-	if in.FX || in.Spot > 0 {
+	if in.FX || in.Spot > 0 || market.IsBridge(sym) {
 		from = open
 	}
 	to = open + 86_400_000

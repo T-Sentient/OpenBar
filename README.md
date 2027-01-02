@@ -78,6 +78,7 @@ OpenBar combines **11 global asset classes** in one instant symbol search (<kbd>
 | **Philippine Stock Exchange** | `PSE:NIKL`, `PSE:JFC`, `PSE:SM`, `PSE:PSEI` | A local broker's public endpoint, unofficial | 291 shares, preferred shares and funds and the PSEi in PHP; daily, weekly and monthly bars only, back to each listing (the PSEi to 1994). Not a published API, so it may stop working. The market map has a board of the whole exchange, from TradingView |
 | **Exness CFDs** | `EXNESS:XAUUSD`, `EXNESS:EURUSD`, `EXNESS:BTCUSD` | Your Exness account through the Exness Trader API 1.0.2 | Candles from 1 second (`S1`/`S5`/`S15`) up; live bid ticks over a signed WebSocket; set up the account in the Exchange API dialog |
 | **MetaTrader 5** | `MT5:EURUSD`, `MT5:US30.cash`, `MT5:#AAPL` | Your broker, through the MT5 terminal on the same Windows PC | Every symbol the broker has, with MT5's own candles and live bid; [needs a small bridge program](#metatrader-5) |
+| **Your own source** | `@zerodha:RELIANCE` | Any program of yours that answers a small HTTP protocol, on this computer or another | Add it in **Settings › Data source › Custom data sources**; see the [bridge protocol, with a 44-line Python example](docs/custom-bridge.md) |
 | **Local history** | `HIST:NQ`, `HIST:EURUSD` | [Minute files of your own](#local-history), on this computer | Charts and replays as far back as your files go; every longer bar is made of the minutes. Not live |
 
 <details>

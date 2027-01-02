@@ -67,6 +67,8 @@ type settings struct {
 	// TwelveData is the user's own Twelve Data account, for the currency
 	// pairs and the markets the free sources have late.
 	TwelveData twelveSettings `json:",omitzero"`
+	// Bridges are the data sources of the user's own.
+	Bridges []bridgeSettings `json:",omitempty"`
 	// Sections are the watchlist's sections in the order they show, by key
 	// (crypto, futures, us); Folded those folded away.
 	Sections []string `json:",omitempty"`
@@ -433,13 +435,18 @@ type vaultedSecret struct {
 }
 
 func (s *settings) vaulted() []vaultedSecret {
-	return []vaultedSecret{
+	out := []vaultedSecret{
 		{"tq-pass", &s.TqPass, &s.TqPassIn},
 		{"proxy-pass", &s.Proxy.Pass, &s.Proxy.PassIn},
 		{"oanda-token", &s.Oanda.Token, &s.Oanda.TokenIn},
 		{"twelve-key", &s.TwelveData.Key, &s.TwelveData.KeyIn},
 		{"mail-pass", &s.Mail.Pass, &s.Mail.PassIn},
 	}
+	for i := range s.Bridges {
+		b := &s.Bridges[i]
+		out = append(out, vaultedSecret{bridgeVaultName(b.Slug), &b.Key, &b.KeyIn})
+	}
+	return out
 }
 
 // loadSettings reads the file; what is missing or damaged keeps its default.
@@ -485,6 +492,7 @@ func parseSettings(data []byte) settings {
 		s.Adjustment = market.AdjustmentNone
 	}
 	s.Adjustment = s.Adjustment.Normalized()
+	s.Bridges = fixBridges(s.Bridges)
 	s.KlineCacheMB = normalizedKlineCacheMB(s.KlineCacheMB)
 	if len(s.Charts) == 0 {
 		s.Charts = []chartSettings{{Symbol: saved.Symbol, Interval: saved.Interval, Indicators: saved.Indicators}}
@@ -630,6 +638,7 @@ func saveSettings(file string, s settings) error {
 	}
 	saved := savedSettings{settings: s}
 	if vault != nil {
+		saved.Bridges = slices.Clone(s.Bridges) // their keys leave the file, not the settings in use
 		for _, v := range saved.vaulted() {
 			switch {
 			case *v.secret != "":

@@ -140,7 +140,7 @@ func TestMT5MarketOnTheChart(t *testing.T) {
 			if base, _ := a.names(sym); base != code || a.tick(sym) != 0.01 || a.after(sym) != " what it is" {
 				t.Errorf("named %q%q, step %v", base, a.after(sym), a.tick(sym))
 			}
-			if got := []string{a.venue(sym), exchangeTag(sym), exchangeName(sym), venueName(sym), sectionLabel(sectionOf(sym)), a.feedMeta(sym).Source}; strings.Join(got, " ") != "MT5 MT5 MT5 MT5 MT5 MT5" {
+			if got := []string{a.venue(sym), exchangeTag(sym), exchangeName(sym), a.venueName(sym), sectionLabel(sectionOf(sym)), a.feedMeta(sym).Source}; strings.Join(got, " ") != "MT5 MT5 MT5 MT5 MT5 MT5" {
 				t.Errorf("from %q", got)
 			}
 			if groups := byFeed([]string{"BTCUSDT", sym, "EXNESS:XAUUSD"}); len(groups) != 3 {

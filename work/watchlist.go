@@ -44,6 +44,8 @@ func sectionOf(sym string) string {
 		return sec
 	}
 	switch {
+	case market.IsBridge(sym): // one for each source, this machine's or not
+		return "@" + market.BridgeSlug(sym)
 	case strings.HasPrefix(sym, "CME:"), market.IsCnFuture(sym), market.IsHistory(sym):
 		return "futures"
 	case strings.HasPrefix(sym, "FX:"):
@@ -103,6 +105,11 @@ func (a *application) sectionOrder() []watchSection {
 	all := slices.Clone(sections)
 	for _, s := range venueSections {
 		if slices.ContainsFunc(a.set.Watch, func(w string) bool { return sectionOf(w) == s.key }) {
+			all = append(all, s)
+		}
+	}
+	for _, w := range a.set.Watch {
+		if s := (watchSection{sectionOf(w), a.bridgeName(market.BridgeSlug(w))}); market.IsBridge(w) && !slices.Contains(all, s) {
 			all = append(all, s)
 		}
 	}

@@ -29,7 +29,8 @@ type configBundle struct {
 const bundleApp, bundleVersion = "OpenBar", 1
 
 // machineOwn is s with what is this machine's alone as from has it: the
-// 快期 login, the mail account, the OANDA account and its token, the Twelve Data key, the proxy, the local API and the sync
+// 快期 login, the mail account, the OANDA account and its token, the Twelve Data key, the user's own
+// data sources with their addresses and keys, the proxy, the local API and the sync
 // folder. A token trades the account, live ones included, so it stays with
 // the machine the settings page says keeps it: never in an export, never in
 // a sync folder in the clear (sync_secrets.go seals them there).
@@ -37,6 +38,7 @@ func machineOwn(s, from settings) settings {
 	s.TqUser, s.TqPass, s.TqPassIn = from.TqUser, from.TqPass, from.TqPassIn
 	s.Oanda, s.Proxy, s.Mail = from.Oanda, from.Proxy, from.Mail
 	s.TwelveData.Key, s.TwelveData.KeyIn = from.TwelveData.Key, from.TwelveData.KeyIn
+	s.Bridges = from.Bridges
 	s.LocalAPI, s.LocalAPIPort = from.LocalAPI, from.LocalAPIPort
 	s.LocalAPIKey, s.AIScripts = from.LocalAPIKey, from.AIScripts
 	s.SyncDir, s.SyncTo, s.SyncAt = from.SyncDir, from.SyncTo, from.SyncAt

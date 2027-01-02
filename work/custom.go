@@ -138,6 +138,11 @@ func (a *application) history() market.History {
 // metadata for this app session so rendering does not read disk each frame;
 // the history folder is an offline dataset, edited while OpenBar is closed.
 func (a *application) instrumentOf(sym string) (market.Instrument, bool) {
+	if market.IsBridge(sym) { // as its source tells, whose name is its venue's
+		in, _ := a.bridgeFeed(sym).Market(sym)
+		in.Venue = a.bridgeName(market.BridgeSlug(sym))
+		return in, in.ID != ""
+	}
 	if !market.IsHistory(sym) {
 		in, ok := market.InstrumentOf(sym)
 		if market.IsCanada(sym) && a.infos[sym].Quote != "" {
@@ -162,7 +167,7 @@ func (a *application) instrumentOf(sym string) (market.Instrument, bool) {
 }
 
 func (a *application) daySession(sym string) (market.Instrument, bool) {
-	if market.IsHistory(sym) {
+	if market.IsHistory(sym) || market.IsBridge(sym) {
 		return a.instrumentOf(sym)
 	}
 	return daySession(sym)

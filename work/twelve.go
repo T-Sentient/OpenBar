@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,6 +48,10 @@ func (a *application) twelveServes(sym string) bool {
 // late: Twelve Data's as they trade where it serves sym, else the free
 // source's.
 func (a *application) feedMeta(sym string) market.FeedMeta {
+	if market.IsBridge(sym) {
+		late := time.Duration(a.bridgeFeed(sym).Info().Delay * float64(time.Minute))
+		return market.FeedMeta{Source: a.bridgeName(market.BridgeSlug(sym)), Delay: late}
+	}
 	if a.twelveServes(sym) {
 		return market.TwelveMeta
 	}
@@ -63,10 +68,15 @@ func (a *application) feedMeta(sym string) market.FeedMeta {
 }
 
 // feedGroups are names by the feed each comes from, as byFeed parts them,
-// those Twelve Data or Sina serves apart.
+// those Twelve Data or Sina serves apart, and a source's of the user's own as
+// many at a time as its stream of quotes takes.
 func (a *application) feedGroups(names []string) [][]string {
 	var out [][]string
 	for _, g := range byFeed(names) {
+		if market.IsBridge(g[0]) {
+			out = slices.AppendSeq(out, slices.Chunk(g, market.BridgeQuotes))
+			continue
+		}
 		var rest, twelve, sina []string
 		for _, n := range g {
 			switch {

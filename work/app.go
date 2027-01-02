@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/ui"
@@ -184,6 +185,11 @@ type application struct {
 	mt5ByID    map[string]int
 	mt5Loading bool
 	mt5Err     string // why the last load did not come
+
+	// bridges are the data sources of the user's own, as the settings last
+	// had them confirmed: see bridges.go.
+	bridges    atomic.Pointer[[]*bridgeSource]
+	bridgeForm bridgeForm
 
 	// The search's instrument lists, cached on disk so it works before they
 	// come. The fetchers are fields so it can be tested without a network.
@@ -506,6 +512,7 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 	// Read the clients at call time: tests and proxies can replace them after
 	// the application is built.
 	a.icons.gate = market.Gate{HTTP: bin.HTTP}.Info
+	a.setBridges()
 	a.allFetch = func(ctx context.Context) ([]market.Ticker, error) { return a.bin.Tickers(ctx) }
 	a.oandaFetch = func(ctx context.Context) ([]byte, error) { return market.OandaList(ctx, bin.HTTP, a.oanda) }
 	a.perpFetch = func(ctx context.Context) ([]market.Ticker, error) {
@@ -615,6 +622,7 @@ func (a *application) start() {
 	a.loadOanda()
 	a.loadBiquote()
 	a.loadExness()
+	a.loadBridges()
 	a.loadIcons(false)
 	a.spawn(a.syncClock)
 	a.spawn(a.watchListAlerts)
@@ -802,6 +810,7 @@ func (a *application) current() (s settings) {
 		s.USSource = a.usSourceBefore
 		s.AIScripts = a.aiScriptsBefore
 		s.Proxy, s.Mail = a.proxyBefore, a.mailBefore
+		s.Bridges = a.bridgeForm.before
 	}
 	if i := slices.Index(a.windows, a.front) - 1; a.indEditing && i >= 0 {
 		s.Windows = slices.Clone(s.Windows)
@@ -842,6 +851,8 @@ func (a *application) open(sym, iv string) {
 		iv = "1d"
 	case market.IsCryptoCap(sym):
 		iv = "5m"
+	case market.IsBridge(sym):
+		iv = a.bridgeFeed(sym).Info().Intervals[0]
 	default: // a market without seconds' bars shows minutes'
 		iv = "1m"
 	}
@@ -1543,7 +1554,7 @@ func (a *application) foundFor(query string) *foundCache {
 			if lang.Chinese() { // its names are in Chinese alone
 				taiwan = a.taiwan.list
 			}
-			hits = browseHits(pairs, watch, a.oandaList, a.bqList, a.exnessList, a.mt5List, taiwan, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka, market.Manila)
+			hits = browseHits(pairs, watch, a.oandaList, a.bqList, a.exnessList, a.mt5List, a.bridgeMarkets(""), taiwan, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka, market.Manila)
 		} else {
 			local := localMarkets
 			if in, ok := market.CnContract(q); ok { // a month of China's futures: au2606
@@ -1566,7 +1577,7 @@ func (a *application) foundFor(query string) *foundCache {
 				in, _ := market.InstrumentOf(id)
 				history = append(history, in)
 			}
-			hits = searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList, a.exnessList, a.mt5List, history, a.taiwan.list, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka, market.Manila), a.stocksFor(q), a.zhFound[q], math.MaxInt)
+			hits = searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList, a.exnessList, a.mt5List, a.bridgeMarkets(typed), history, a.taiwan.list, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka, market.Manila), a.stocksFor(q), a.zhFound[q], math.MaxInt)
 		}
 		var historyErrors []historySearchError
 		if len(failures) > 0 {
@@ -2040,9 +2051,11 @@ var localMarkets = slices.Concat(market.Futures, market.CnFutures, market.Forex,
 // Kong's, Shinnytech's (TqSdk) for China's futures, the PSX's Data Portal
 // for Pakistan's, the Moscow Exchange's ISS for Russia's, CNBC for Saudi
 // Arabia's, DSE Intelligence for Bangladesh's, CoinMarketCap for the coins'
-// market caps, its exchange for a coin's.
+// market caps, the user's own source for its markets, its exchange for a coin's.
 func (a *application) feedOf(sym string) market.Feed {
 	switch {
+	case market.IsBridge(sym):
+		return a.bridgeFeed(sym)
 	case a.twelveServes(sym):
 		return a.twelve
 	case market.IsTaiwan(sym):
@@ -2094,7 +2107,8 @@ func (a *application) taiwanFeed() market.Taiwan {
 // hasSeconds is whether sym's feed has bars of seconds: Binance's spot
 // pairs, China's futures once a 快期 account opens Shinnytech's (TqSdk)
 // to them, which sends bars of any number of seconds (#113), and Exness's
-// markets, whose candles start at S1, S5 and S15 (#112).
+// markets, whose candles start at S1, S5 and S15 (#112), and a source of the
+// user's own that says so.
 func (a *application) hasSeconds(sym string) bool {
 	if market.IsExness(sym) {
 		return true
@@ -2104,6 +2118,8 @@ func (a *application) hasSeconds(sym string) bool {
 		return true
 	case *market.TqSdk:
 		return f.HasLogin()
+	case *market.Bridge:
+		return f.HasSeconds()
 	}
 	return false
 }
@@ -2111,6 +2127,9 @@ func (a *application) hasSeconds(sym string) bool {
 // hasBarsOf is whether sym's feed has bars of key: of seconds not every one
 // has, and one of days alone has none shorter.
 func (a *application) hasBarsOf(sym, key string) bool {
+	if market.IsBridge(sym) {
+		return a.bridgeFeed(sym).HasBars(intradayOf(key))
+	}
 	iv, ok := market.ParseInterval(key)
 	if market.DaysOnly(sym) && (key == intradayKey || ok && iv.Intraday()) {
 		return false
@@ -2136,8 +2155,9 @@ func (a *application) barFeed(sym string) market.Feed {
 func (a *application) barFeedFor(sym, iv string) market.Feed {
 	f := a.barFeedOf(sym)
 	// MT5's are on this computer already, and what is kept of them would
-	// outlive a change of broker or of its server time; so are HIST:'s.
-	if a.icons.dir != "" && !market.IsMT5(sym) && !market.IsHistory(sym) && !market.IsTreasury(sym) {
+	// outlive a change of broker or of its server time; so are HIST:'s. A
+	// bridge's may be rewritten by who runs it.
+	if a.icons.dir != "" && !market.IsMT5(sym) && !market.IsBridge(sym) && !market.IsHistory(sym) && !market.IsTreasury(sym) {
 		a.syncKlinePolicy()
 		a.klines.setLimitMB(a.set.KlineCacheMB)
 		source, kind, profile := a.klineProfile(sym)
@@ -2176,7 +2196,8 @@ func (a *application) rth() bool {
 }
 
 // byFeed splits names by where they come from, keeping their order: each
-// exchange's pairs and perpetuals, then Yahoo's, then Eastmoney's.
+// exchange's pairs and perpetuals, then Yahoo's, then Eastmoney's, the user's
+// own sources' last.
 func byFeed(names []string) (groups [][]string) {
 	source := func(n string) string {
 		switch {
@@ -2196,6 +2217,8 @@ func byFeed(names []string) (groups [][]string) {
 			return "exness"
 		case market.IsMT5(n):
 			return "mt5"
+		case market.IsBridge(n):
+			return "@" + market.BridgeSlug(n)
 		case market.IsHistory(n):
 			return "history"
 		case market.IsPSX(n):
@@ -2220,14 +2243,19 @@ func byFeed(names []string) (groups [][]string) {
 		return ex.Name
 	}
 	by := map[string][]string{}
+	var order, bridges []string
 	for _, n := range names {
-		by[source(n)] = append(by[source(n)], n)
+		s := source(n)
+		if market.IsBridge(n) && by[s] == nil {
+			bridges = append(bridges, s)
+		}
+		by[s] = append(by[s], n)
 	}
-	var order []string
 	for _, ex := range market.Exchanges {
 		order = append(order, ex.Name, ex.Name+".P")
 	}
-	for _, s := range append(order, "yahoo", "taiwan", "east", "cnfuture", "oanda", "biquote", "exness", "mt5", "psx", "moex", "tadawul", "dse", "pse", "fred", "cryptocap") {
+	order = append(order, "yahoo", "taiwan", "east", "cnfuture", "oanda", "biquote", "exness", "mt5", "psx", "moex", "tadawul", "dse", "pse", "fred", "cryptocap")
+	for _, s := range append(order, bridges...) {
 		if g := by[s]; len(g) > 0 {
 			groups = append(groups, g)
 		}
@@ -2573,6 +2601,11 @@ func (a *application) chartDecimals(sample float64) int {
 
 // tick is sym's price step, 0 until known. A future's is known at once.
 func (a *application) tick(sym string) float64 {
+	if market.IsBridge(sym) { // as the source says now, not as it did when it was last asked
+		if in, _ := a.instrumentOf(sym); in.Tick > 0 {
+			return in.Tick
+		}
+	}
 	if s, ok := a.infos[sym]; ok && s.Tick > 0 {
 		return s.Tick
 	}
@@ -2615,6 +2648,13 @@ func (a *application) after(sym string) string {
 			return ""
 		}
 		return " " + desc
+	}
+	if market.IsBridge(sym) {
+		in, _ := a.instrumentOf(sym)
+		if name := cmp.Or(in.Name, a.infos[sym].Desc); name != "" {
+			return " " + name
+		}
+		return ""
 	}
 	if market.IsOanda(sym) { // what it is, as OANDA names it: "Gold/USD"
 		if s, ok := a.infos[sym]; ok && s.Desc != "" {
@@ -2759,6 +2799,9 @@ func (a *application) venue(sym string) string {
 // row and the top bar, when it is not Binance's, which one without a tag
 // is: "Bybit".
 func exchangeTag(sym string) string {
+	if market.IsBridge(sym) { // its short name: what it shows as may change
+		return market.BridgeSlug(sym)
+	}
 	if market.IsOanda(sym) {
 		return "Oanda"
 	}
@@ -2798,6 +2841,9 @@ func hasVolume(sym string) bool {
 
 // volumeUnit is what a bar's volume counts: coins, contracts or shares.
 func (a *application) volumeUnit(sym string) string {
+	if market.IsBridge(sym) {
+		return ""
+	}
 	base, _ := a.names(sym)
 	if in, ok := a.instrumentOf(sym); ok {
 		switch {

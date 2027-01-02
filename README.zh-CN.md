@@ -78,6 +78,7 @@ OpenBar 在同一个全局搜索框（<kbd>⌘K</kbd> 或直接打字）和自�
 | **菲律宾证券交易所** | `PSE:NIKL`、`PSE:JFC`、`PSE:SM`、`PSE:PSEI` | 当地券商的公开接口（非官方） | 291 只股票、优先股和基金，以及 PSEi 指数，以比索计价；只有日线、周线、月线，从上市起（PSEi 从 1994 年起）。不是公开发布的接口，可能失效。市场热力图有整个交易所的「菲股」，数据来自 TradingView |
 | **Exness 差价合约** | `EXNESS:XAUUSD`、`EXNESS:EURUSD`、`EXNESS:BTCUSD` | 你自己的 Exness 账户（Exness Trader API 1.0.2） | K 线最小 1 秒（`S1`/`S5`/`S15`），签名 WebSocket 实时 bid 报价；在「交易所 API」里配置账户 |
 | **MetaTrader 5** | `MT5:EURUSD`、`MT5:US30.cash`、`MT5:#AAPL` | 你自己的券商，经同一台 Windows 电脑上的 MT5 终端 | 券商的全部品种，MT5 自己的 K 线和实时 bid 报价；[要运行一个小的桥接程序](#metatrader-5) |
+| **你自己的数据源** | `@zerodha:RELIANCE` | 你自己写的程序，回答一套很小的 HTTP 协议，在本机或别的机器上都行 | 在「设置 › 数据源 › 自定义数据源」添加；见[桥接协议和 44 行 Python 示例](docs/custom-bridge.zh-CN.md) |
 | **本地历史** | `HIST:NQ`、`HIST:EURUSD` | [你自己的分钟线文件](#本地历史)，放在本机 | 文件有多早，图表和回放就能到多早；更长的周期都由分钟线合成。不是实时行情 |
 
 <details>

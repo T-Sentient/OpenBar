@@ -23,7 +23,7 @@ func (a *application) intervalBar(t *ui.Theme, k palette) {
 	c := ui.Current()
 	iv, _ := intervalOf(a.interval)
 	choices := modelValue(a, func() [3]string {
-		return [3]string{strings.Join(a.set.FavIntervals, "|"), strings.Join(a.set.CustomIntervals, "|"), fmt.Sprint(a.hasSeconds(a.symbol), market.DaysOnly(a.symbol), market.IsCryptoCap(a.symbol))}
+		return [3]string{strings.Join(a.set.FavIntervals, "|"), strings.Join(a.set.CustomIntervals, "|"), fmt.Sprint(a.hasSeconds(a.symbol), market.DaysOnly(a.symbol), market.IsCryptoCap(a.symbol), a.bridgeIntervals(a.symbol))}
 	})
 	row := a.bar.fold < foldStarred
 	if row {
@@ -363,6 +363,8 @@ func (a *application) intervalQuick(t *ui.Theme, k palette) {
 							none = lang.T("这个品种只有日线和更长的周期")
 						} else if market.IsCryptoCap(a.symbol) {
 							none = lang.F("%s 只有 5 分钟和更长的周期", market.Code(a.symbol))
+						} else if market.IsBridge(a.symbol) {
+							none = lang.T("这个数据源没有这个周期")
 						}
 						ui.Text(none).Style(mygostyle.FontSize(12), mygostyle.TextColor(t.TextMuted), mygostyle.SingleLine(true))
 					case ok:
