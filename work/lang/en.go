@@ -259,6 +259,9 @@ var en = map[string]string{
 	"最大化这个图表":         "Maximize this chart",
 	"还原布局":            "Restore layout",
 	"自动缩放价格":          "Auto-scale prices",
+	"锁定价格/K 线比率":      "Lock price to bar ratio",
+	"锁定价格/K 线比率（%s）":  "Lock price to bar ratio (%s)",
+	"价格/K 线比率":        "Price to bar ratio",
 	"仅缩放 K 线":         "Scale price chart only",
 	"参与价格轴自动缩放":       "Fit the price axis to it too",
 	"%s坐标":            "%s scale",
@@ -293,8 +296,10 @@ var en = map[string]string{
 	"顶栏周期 %s":     "Interval %s",
 	"周期|同步":       "Interval",
 	"换周期时所有图表一起换": "Change the interval on all charts together",
-	"拖动或缩放一个图表，其他图表跟着到同一时间":    "Scroll or zoom one chart and the others go to the same time",
-	"回放一个图表，其他品种的图表也一起回放到同一时间": "Replay one chart and the charts of other symbols replay to the same time",
+	"拖动或缩放一个图表，其他图表跟着到同一时间":       "Scroll or zoom one chart and the others go to the same time",
+	"缩放时间轴或价格轴时，另一个轴按同一比例缩放":      "Zooming the time or the price axis zooms the other by as much",
+	"在一个图表上锁定或输入价格/K 线比率，其他图表也跟着": "Lock or type a price to bar ratio on one chart and the others take it",
+	"回放一个图表，其他品种的图表也一起回放到同一时间":    "Replay one chart and the charts of other symbols replay to the same time",
 
 	// The watchlist and the search.
 	"自选":          "Watchlist",

@@ -874,6 +874,9 @@ func (a *application) open(sym, iv string) {
 	}
 	a.awayZoom = a.ownZoom()
 	a.view.spacing = a.awayZoom
+	if sym != a.symbol || iv != a.interval {
+		a.lock.Ratio = 0 // another market's prices, or longer bars, would be flat at it
+	}
 	a.symbol, a.interval = sym, iv
 	a.bars, a.loading, a.older, a.atStart, a.err, a.stream, a.drag = nil, true, false, false, "", connecting, dragNone
 	a.replay, a.ruler, a.glide = replay, ruler{}, glide{}

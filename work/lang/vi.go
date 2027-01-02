@@ -246,6 +246,9 @@ var vi = map[string]string{
 	"最大化这个图表":         "Phóng đại biểu đồ này",
 	"还原布局":            "Khôi phục bố cục",
 	"自动缩放价格":          "Tự động co giãn giá",
+	"锁定价格/K 线比率":      "Khóa tỷ lệ giá/nến",
+	"锁定价格/K 线比率（%s）":  "Khóa tỷ lệ giá/nến (%s)",
+	"价格/K 线比率":        "Tỷ lệ giá/nến",
 	"仅缩放 K 线":         "Chỉ co giãn theo nến",
 	"参与价格轴自动缩放":       "Tham gia tự động co giãn trục giá",
 	"%s坐标":            "Thang %s",
@@ -277,8 +280,10 @@ var vi = map[string]string{
 	"顶栏周期 %s":     "Khung %s",
 	"周期|同步":       "Khung thời gian",
 	"换周期时所有图表一起换": "Đổi khung thời gian trên tất cả biểu đồ cùng lúc",
-	"拖动或缩放一个图表，其他图表跟着到同一时间":    "Cuộn hoặc thu phóng một biểu đồ, các biểu đồ khác đi tới cùng thời điểm",
-	"回放一个图表，其他品种的图表也一起回放到同一时间": "Phát lại một biểu đồ, biểu đồ các mã khác cũng phát lại tới cùng thời điểm",
+	"拖动或缩放一个图表，其他图表跟着到同一时间":       "Cuộn hoặc thu phóng một biểu đồ, các biểu đồ khác đi tới cùng thời điểm",
+	"缩放时间轴或价格轴时，另一个轴按同一比例缩放":      "Khi thu phóng trục thời gian hoặc trục giá, trục kia thu phóng theo cùng tỷ lệ",
+	"在一个图表上锁定或输入价格/K 线比率，其他图表也跟着": "Khóa hoặc nhập tỷ lệ giá/nến trên một biểu đồ, các biểu đồ khác cũng theo",
+	"回放一个图表，其他品种的图表也一起回放到同一时间":    "Phát lại một biểu đồ, biểu đồ các mã khác cũng phát lại tới cùng thời điểm",
 
 	// The watchlist and the search.
 	"自选":          "Danh sách theo dõi",

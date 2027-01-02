@@ -317,6 +317,8 @@ type chartSettings struct {
 	CompareAutoPct bool `json:",omitempty"`
 	// BarsHidden leaves the bars off the chart, its indicators and drawings shown.
 	BarsHidden bool `json:",omitempty"`
+	// RatioLock is this machine's own, as the bar size it is for: see tabItem.
+	RatioLock ratioLock `json:",omitzero"`
 	// Spacing is the zoom, how many DIPs a bar takes; 0 for the default. It is
 	// this machine's own: see tabItem.
 	Spacing float32 `json:",omitempty"`
@@ -598,6 +600,7 @@ func (cs *chartSettings) fix() {
 		cs.Offset = nil // a view of the past opens at the newest bar
 	}
 	cs.barStyle.fix()
+	cs.RatioLock.Ratio = max(cs.RatioLock.Ratio, 0)
 	if !slices.ContainsFunc(chartGroups, func(g flagColor) bool { return g.key == cs.SyncGroup }) {
 		cs.SyncGroup = ""
 	}

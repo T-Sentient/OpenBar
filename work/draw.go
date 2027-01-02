@@ -820,6 +820,7 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 		a.axis = ax
 	}
 	sc := a.scale
+	sc.manual = sc.manual || a.lock.On
 	if !sc.manual || sc.hi <= sc.lo { // scaling itself, or held but not yet at any prices
 		sc.lo, sc.hi = priceRange(bars[from : to+1])
 		if !st.PriceOnly {
@@ -832,6 +833,13 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 		}
 	}
 	if plot.H > 0 {
+		if a.lock.On {
+			if a.lock.Ratio == 0 || a.lock.Log != ax.log {
+				a.lock.Ratio, a.lock.Log = sc.ratio(ax, v.spacing), ax.log
+			}
+			sc.setRatio(a.lock.Ratio, ax, v.spacing)
+			a.scale = sc
+		}
 		a.shown = sc
 	}
 	dm := mapper{v: v, w: plot.W, h: plot.H, bars: bars, iv: a.intervalMs(), sched: a.schedule(), sc: sc, ax: ax}
@@ -1213,7 +1221,7 @@ func (a *application) drawCrosshair(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 	a.drawPicking(p, plot, bottom, v, k, size, hx, hy, over)
 
 	// The crosshair on another chart of the layout: down this one at its
-	// time, and across at its price on the same market.
+	// time, and across at its price on the same market, at its height on another.
 	if i, ok := a.syncedSlot(); ok && !over {
 		cx := mid(plot.X + v.x(i, plot.W, n))
 		if cx < plot.X || cx > plot.X+plot.W {
@@ -1221,7 +1229,10 @@ func (a *application) drawCrosshair(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 		}
 		cross := st.Cross.or(k.cross)
 		dash(p, cx, plot.Y, cx, bottom, px, cross, st.CrossStyle)
-		if pr := a.cross.price; plot.H > 0 && a.cross.from.symbol == a.symbol && !math.IsNaN(pr) {
+		if pr := a.cross.price; plot.H > 0 && !math.IsNaN(pr) {
+			if a.cross.from.symbol != a.symbol {
+				pr = priceAt(mid(plot.Y + a.cross.down*plot.H))
+			}
 			if cy := mid(y(pr)); cy >= plot.Y && cy <= plot.Y+plot.H {
 				dash(p, plot.X, cy, plot.X+plot.W, cy, px, cross, st.CrossStyle)
 				coverTimer(cy)
