@@ -2018,7 +2018,7 @@ func (a *application) watchButton(t *ui.Theme, k palette) {
 // results lists what the symbol search finds; picking one shows it, a
 // button on its row watching it. The search shows the first few of each
 // section, the section with the best match first; a category or an exchange
-// picked shows all of it, up to searchWhole.
+// picked shows all of it, up to searchWhole, which the stocks' countries share.
 const (
 	searchPeek  = 4
 	searchWhole = 100
@@ -2053,6 +2053,9 @@ func (a *application) results(t *ui.Theme, k palette) {
 	n := searchPeek
 	if f.kind != "" || f.exchange != "" {
 		n = searchWhole
+	}
+	if f.kind == stockKind { // every country's, some of each
+		n = max(searchPeek, searchWhole/max(len(groups), 1))
 	}
 	shown := a.visibleSearchHits[:0]
 	for _, g := range groups {

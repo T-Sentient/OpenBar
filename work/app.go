@@ -1539,7 +1539,11 @@ func (a *application) foundFor(query string) *foundCache {
 		}
 		var hits []market.Ticker
 		if q == "" {
-			hits = browseHits(pairs, watch, a.oandaList, a.bqList, a.exnessList, a.mt5List)
+			var taiwan []market.Instrument
+			if lang.Chinese() { // its names are in Chinese alone
+				taiwan = a.taiwan.list
+			}
+			hits = browseHits(pairs, watch, a.oandaList, a.bqList, a.exnessList, a.mt5List, taiwan, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka, market.Manila)
 		} else {
 			local := localMarkets
 			if in, ok := market.CnContract(q); ok { // a month of China's futures: au2606

@@ -79,7 +79,7 @@ type settings struct {
 	WatchDecks []watchDeck       `json:",omitempty"`
 	ActiveDeck string            `json:",omitempty"`
 	// SearchKind and SearchExchange are the symbol search's filters, a
-	// section's key and an exchange, as last picked: "" for every one.
+	// category's key or a part's (searchClasses) and an exchange, as last picked: "" for every one.
 	SearchKind, SearchExchange string        `json:",omitempty"`
 	Screener                   screenerPrefs `json:",omitzero"`
 	Market                     mktPrefs      `json:",omitzero"`
@@ -519,6 +519,9 @@ func parseSettings(data []byte) settings {
 	}
 	s.Active = min(max(s.Active, 0), len(s.Charts)-1)
 	s.Chart.fix()
+	if classIndex(s.SearchKind) < 0 {
+		s.SearchKind, s.SearchExchange = "", ""
+	}
 	for sym, ds := range s.Drawings { // what a damaged file holds that cannot be drawn
 		s.Drawings[sym] = slices.DeleteFunc(ds, func(d drawing) bool {
 			t, ok := toolOf(d.Kind)

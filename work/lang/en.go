@@ -2735,6 +2735,10 @@ var en = map[string]string{
 	"瑞士 SMI":         "Swiss Market Index",
 	"西班牙 IBEX 35":    "IBEX 35",
 	"指数|分类":          "Indices",
+	"股票|分类":          "Stocks",
+	"债券":             "Bond",
+	"债券|分类":          "Bonds",
+	"Oanda 债券":       "Oanda bonds",
 	"巴西 Ibovespa 指数": "Ibovespa",
 
 	"巴基斯坦股":           "Pakistan",
