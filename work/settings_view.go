@@ -673,7 +673,7 @@ func (a *application) scalesPage(t *ui.Theme, k palette) {
 		a.well("坐标文字颜色", func() (s.Color, hexColor) { return st.TextColor.or(k.muted), st.TextColor }, func(h hexColor) { st.TextColor = h })
 		a.dropdown("坐标文字大小", textSizes, strconv.Itoa(int(st.TextSize)), func(v string) { st.TextSize, _ = strconv.ParseFloat(v, 64) }).Style(s.Width(120))
 	})
-	a.checkRow(&st.NoOverlap, "无重叠标签", nil)
+	a.checkRow(&st.NoOverlap, "隐藏被标签盖住的刻度", nil)
 
 	section(t, "价格标签和价格线")
 	row("最新价", func() { a.dropdown("最新价", lastPrices, st.LastPrice, func(v string) { st.LastPrice = v }) })

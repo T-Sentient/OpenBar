@@ -1473,6 +1473,11 @@ func (a *application) chartMenu(m *ui.Menu, price float64, x, y float32) {
 		a.save()
 		a.cell.repaintData()
 	})
+	m.Item(lang.T("不重叠标签")).ID("spread-labels").Checked(st.SpreadLabels).OnClick(func() {
+		st.SpreadLabels = !st.SpreadLabels
+		a.save()
+		a.publishUI()
+	})
 	for _, o := range scaleModes {
 		m.Item(lang.F("%s坐标", lang.T(o.label))).ID("scale-" + o.key).Checked(st.Scale == o.key).OnClick(func() {
 			st.Scale = o.key

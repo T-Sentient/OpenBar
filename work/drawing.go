@@ -1490,11 +1490,11 @@ func spanText(ms int64) string {
 	return lang.F("%d分", m)
 }
 
-// drawDrawingLabels puts where drawings are on the axes, as they show it:
-// prices on the price axis, times on the time axis, whose top is bottom.
-func (a *application) drawDrawingLabels(p *ui.Painter, plot ui.Rect, m mapper, k palette, priceText func(float64) string, size, bottom float32) {
+// drawDrawingLabels puts the times drawings are at on the time axis, whose top
+// is bottom, and returns the labels of their prices.
+func (a *application) drawDrawingLabels(p *ui.Painter, plot ui.Rect, m mapper, k palette, priceText func(float64) string, size, bottom float32) (labels []axisLabel) {
 	if a.set.HideDrawings {
-		return
+		return nil
 	}
 	st, iv := &a.set.Chart, a.intervalMs()
 	for i := range a.set.Drawings[a.symbol] {
@@ -1507,9 +1507,7 @@ func (a *application) drawDrawingLabels(p *ui.Painter, plot ui.Rect, m mapper, k
 			if _, pts := a.anchored(m.bars, d); len(pts) > 0 {
 				pr := pts[len(pts)-1].VWAP
 				if y := m.y(pr); y >= 0 && y <= plot.H {
-					y += plot.Y
-					p.Fill(ui.Rect{X: plot.X + plot.W, Y: y - 10, W: a.axisWidth(), H: 20}, col, 2)
-					label(p, plot.X+plot.W+axisPad(a.axisWidth()), y, span(priceText(pr), size+0.5, onColor(col), 0), alignStart)
+					labels = append(labels, valueLabel(p, plot.X+plot.W, a.axisWidth(), plot.Y+y, col, span(priceText(pr), size+0.5, onColor(col), 0)))
 				}
 			}
 			continue
@@ -1521,9 +1519,7 @@ func (a *application) drawDrawingLabels(p *ui.Painter, plot ui.Rect, m mapper, k
 		for _, pt := range pts {
 			if d.Kind != "vline" {
 				if y := m.y(pt.P); y >= 0 && y <= plot.H {
-					y += plot.Y
-					p.Fill(ui.Rect{X: plot.X + plot.W, Y: y - 10, W: a.axisWidth(), H: 20}, col, 2)
-					label(p, plot.X+plot.W+axisPad(a.axisWidth()), y, span(priceText(pt.P), size+0.5, onColor(col), 0), alignStart)
+					labels = append(labels, valueLabel(p, plot.X+plot.W, a.axisWidth(), plot.Y+y, col, span(priceText(pt.P), size+0.5, onColor(col), 0)))
 				}
 			}
 			if d.Kind == "hline" || d.Kind == "hray" {
@@ -1541,6 +1537,7 @@ func (a *application) drawDrawingLabels(p *ui.Painter, plot ui.Rect, m mapper, k
 			label(p, bx+8, bottom+timeH/2, ts, alignStart)
 		}
 	}
+	return labels
 }
 
 // drawColor is d's color as set, else its kind's: an arrow up rises in the

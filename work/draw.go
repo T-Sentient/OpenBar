@@ -986,6 +986,30 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			return priceText(v)
 		}, plot.Y, plot.Y+plot.H, fixed, cmpTags...)
 		taken = append(taken, tagSpans(tags)...)
+		// Every label, the later over the earlier.
+		axisX0, axisW := plot.X+plot.W, a.axisWidth()
+		labels := tagLabels(p, axisX0, axisW, tags, size+0.5) // under the last price's label
+		for _, e := range extremes {
+			labels = append(labels, valueLabel(p, axisX0, axisW, mid(y(e)), k.label, span(priceText(e), axisSize+0.5, k.onLabel, 0)))
+		}
+		for _, v := range alerts {
+			text := span(priceText(v), axisSize+0.5, alertInk, 0)
+			labels = append(labels, axisLabel{y: mid(y(v)), paint: func(y float32) { alertTag(p, axisX0, axisW, y, text, k) }})
+		}
+		if !a.barsHidden {
+			labels = append(labels, a.drawExtended(p, plot, y, mid, px, size, priceText)...)
+		}
+		if showValue {
+			labels = append(labels, axisLabel{y: ly, below: lh - 20, pin: true, paint: func(y float32) {
+				ly = y
+				p.Fill(ui.Rect{X: axisX0, Y: y - 10, W: axisW, H: lh}, lastCol, 2)
+				label(p, axisX, y, span(priceText(last.C), axisSize+0.5, onColor(lastCol), 600), alignStart)
+			}})
+		}
+		labels = append(labels, a.drawDrawingLabels(p, plot, dm, k, priceText, size, bottom)...)
+		if st.SpreadLabels {
+			taken = spreadLabels(labels, plot.Y, plot.Y+plot.H, s)
+		}
 
 		type mark struct {
 			y    float32
@@ -1119,23 +1143,9 @@ func (a *application) drawChartBase(p *ui.Painter, r ui.Rect, k palette, hx, hy 
 			a.drawRealTrading(p, plot, y, k)
 		})
 
-		drawTags(p, plot.X+plot.W, a.axisWidth(), tags, size+0.5) // under the last price's label
-		for _, e := range extremes {
-			yy := mid(y(e))
-			p.Fill(ui.Rect{X: plot.X + plot.W, Y: yy - 10, W: a.axisWidth(), H: 20}, k.label, 2)
-			label(p, axisX, yy, span(priceText(e), axisSize+0.5, k.onLabel, 0), alignStart)
+		for _, l := range labels {
+			l.paint(l.y)
 		}
-		for _, v := range alerts {
-			alertTag(p, plot.X+plot.W, a.axisWidth(), mid(y(v)), span(priceText(v), axisSize+0.5, alertInk, 0), k)
-		}
-		if !a.barsHidden {
-			a.drawExtended(p, plot, axisX, y, mid, px, size, priceText)
-		}
-		if showValue {
-			p.Fill(ui.Rect{X: plot.X + plot.W, Y: ly - 10, W: a.axisWidth(), H: lh}, lastCol, 2)
-			label(p, axisX, ly, span(priceText(last.C), axisSize+0.5, onColor(lastCol), 600), alignStart)
-		}
-		a.drawDrawingLabels(p, plot, dm, k, priceText, size, bottom)
 		if running {
 			if timer == nil { // static image export
 				label(p, axisX, ly+14, span(countdown(closeAt-now), size, onColor(lastCol).Alpha(0.85), 0), alignStart)
