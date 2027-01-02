@@ -63,6 +63,7 @@ type application struct {
 	tdw       market.Tadawul    // the Saudi Exchange's shares and TASI, from CNBC
 	caps      market.CryptoCap  // the coins' market caps, from CoinMarketCap
 	dse       market.DSE        // Dhaka's shares and indices, from DSE Intelligence
+	pse       market.PSE        // Manila's shares and the PSEi, from DragonFi
 	fred      market.Treasury   // US Treasury yields, from FRED
 	postModel func(func())      // dispatch on the main thread without requesting a window frame
 	post      func(func())      // runs fn on the main thread
@@ -443,6 +444,7 @@ func newApplication(set settings, file string, bin market.Binance, post func(fun
 		twelve: market.TwelveData{HTTP: bin.HTTP, Key: set.TwelveData.key()},
 		dps:    market.PSX{HTTP: bin.HTTP},
 		dse:    market.DSE{HTTP: bin.HTTP},
+		pse:    market.PSE{HTTP: bin.HTTP},
 		fred:   market.Treasury{HTTP: bin.HTTP},
 		caps:   market.CryptoCap{HTTP: bin.HTTP},
 		iss:    market.MOEX{HTTP: bin.HTTP},
@@ -1557,7 +1559,7 @@ func (a *application) foundFor(query string) *foundCache {
 				in, _ := market.InstrumentOf(id)
 				history = append(history, in)
 			}
-			hits = searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList, a.exnessList, a.mt5List, history, a.taiwan.list, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka), a.stocksFor(q), a.zhFound[q], math.MaxInt)
+			hits = searchAll(q, pairs, slices.Concat(local, a.oandaList, a.bqList, a.exnessList, a.mt5List, history, a.taiwan.list, a.nse.list, a.psx.list, a.moex.list, a.saudi.list, market.Dhaka, market.Manila), a.stocksFor(q), a.zhFound[q], math.MaxInt)
 		}
 		var historyErrors []historySearchError
 		if len(failures) > 0 {
@@ -2064,6 +2066,8 @@ func (a *application) feedOf(sym string) market.Feed {
 		return a.tdw
 	case market.IsDSE(sym):
 		return a.dse
+	case market.IsPSE(sym):
+		return a.pse
 	case market.IsTreasury(sym):
 		return &a.fred
 	case market.IsCryptoCap(sym):
@@ -2195,6 +2199,8 @@ func byFeed(names []string) (groups [][]string) {
 			return "tadawul"
 		case market.IsDSE(n):
 			return "dse"
+		case market.IsPSE(n):
+			return "pse"
 		case market.IsTreasury(n):
 			return "fred"
 		case market.IsCryptoCap(n):
@@ -2214,7 +2220,7 @@ func byFeed(names []string) (groups [][]string) {
 	for _, ex := range market.Exchanges {
 		order = append(order, ex.Name, ex.Name+".P")
 	}
-	for _, s := range append(order, "yahoo", "taiwan", "east", "cnfuture", "oanda", "biquote", "exness", "mt5", "psx", "moex", "tadawul", "dse", "fred", "cryptocap") {
+	for _, s := range append(order, "yahoo", "taiwan", "east", "cnfuture", "oanda", "biquote", "exness", "mt5", "psx", "moex", "tadawul", "dse", "pse", "fred", "cryptocap") {
 		if g := by[s]; len(g) > 0 {
 			groups = append(groups, g)
 		}

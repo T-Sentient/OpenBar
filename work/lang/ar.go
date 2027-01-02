@@ -539,6 +539,7 @@ var ar = map[string]string{
 	"台湾加权指数":      "مؤشر تايوان",
 	"沙特股":         "السعودية",
 	"孟加拉股":        "بنغلاديش",
+	"菲股":          "الفلبين",
 	"沙特 TASI 指数":  "مؤشر تاسي",
 	"沙特交易所":       "تداول السعودية",
 
@@ -3081,6 +3082,7 @@ var ar = map[string]string{
 	"孟加拉 DS30 指数":     "مؤشر DS30",
 	"孟加拉 DSES 指数":     "مؤشر DSES المتوافق مع الشريعة",
 	"孟加拉 CDSET 指数":    "مؤشر CDSET",
+	"菲律宾 PSEi 指数":     "مؤشر PSEi",
 	"泛欧交易所巴黎":         "بورصة يورونكست باريس (Euronext Paris)",
 	// The markets screen's heatmap, its sectors and the last of the
 	// exchanges and companies.

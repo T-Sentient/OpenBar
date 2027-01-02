@@ -675,6 +675,9 @@ func searchAll(query string, pairs []market.Ticker, futures, stocks, found []mar
 	}
 	// A future's or a stock's: by its code, its Chinese names, its name.
 	marketRank := func(in market.Instrument, zh string) int {
+		if strings.Contains(words, ":") && strings.HasPrefix(strings.ToUpper(in.ID), words) { // PSE:NIKL, as OpenBar writes it
+			return min(len(in.ID)-len(words), 1)
+		}
 		r := rankOf(in.Code)
 		for _, a := range strings.Fields(zh) {
 			a = strings.ToUpper(a)
