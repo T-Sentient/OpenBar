@@ -58,7 +58,7 @@ func TestCanadaRegularSession(t *testing.T) {
 		fri := time.Date(2026, 7, 10, 15, 45, 0, 0, toronto)
 		mon := time.Date(2026, 7, 13, 9, 30, 0, 0, toronto)
 		for _, eth := range []bool{false, true} {
-			s := ScheduleFor(id, "15m", eth, false)
+			s := ScheduleFor(named(id), "15m", eth, false)
 			if !s.Active() || s.Step(fri.UnixMilli(), 1, 900_000) != mon.UnixMilli() {
 				t.Errorf("%s: bad weekend projection", id)
 			}

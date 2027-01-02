@@ -128,7 +128,7 @@ func historyBuckets(iv Interval, in Instrument) (func(t int64) int64, bool) {
 	}
 	day := func(t int64) time.Time {
 		d := time.UnixMilli(start(t)).In(loc)
-		if in.Loc == nil || IsCnFuture(in.ID) {
+		if in.Loc == nil || IsCnFuture(in.ID) || in.opensTheEveBefore() {
 			d = d.Add(12 * time.Hour)
 		}
 		for IsCnFuture(in.ID) && (d.Weekday() == time.Saturday || d.Weekday() == time.Sunday) {

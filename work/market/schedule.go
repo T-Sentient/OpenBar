@@ -33,20 +33,13 @@ type slotRun struct {
 // Active reports whether s models non-24h sessions or weekend closures.
 func (s Schedule) Active() bool { return s.barsPerWeek > 0 || s.daily && s.daysPerWeek > 0 }
 
-// ScheduleFor returns the bar-open schedule for symbol at interval. eth enables
+// ScheduleFor returns the bar-open schedule of in at interval. eth enables
 // US stock extended hours (4:00–20:00 ET); rth restricts CME futures to regular
 // trading hours (9:30–16:15 ET). Returns a zero Schedule for 24/7 markets,
-// weekly/monthly intervals, or unrecognized symbols.
-func ScheduleFor(symbol, interval string, eth, rth bool) Schedule {
-	if IsCryptoCap(symbol) {
+// weekly/monthly intervals, or the zero Instrument of an unrecognized symbol.
+func ScheduleFor(in Instrument, interval string, eth, rth bool) Schedule {
+	if in.ID == "" || IsCryptoCap(in.ID) || in.Closes-in.Opens >= 24*time.Hour {
 		return Schedule{}
-	}
-	in, ok := InstrumentOf(symbol)
-	if !ok {
-		in, ok = SpotSession(symbol)
-		if !ok {
-			return Schedule{}
-		}
 	}
 	iv, ok := ParseInterval(interval)
 	if !ok {
@@ -68,9 +61,10 @@ var (
 
 // opensTheEveBefore is whether in's day opens at 18:00 in New York the evening
 // before, Monday's on Sunday, as the CME's futures and the CFDs on them do.
-// China's futures, whose Monday opens on Friday's evening, are not among them.
+// China's futures, whose Monday opens on Friday's evening, are not among them,
+// nor a market open from its morning past midnight.
 func (in Instrument) opensTheEveBefore() bool {
-	return in.Future && !IsCnFuture(in.ID) || in.Spot > 0 && in.Opens+in.Spot > 24*time.Hour
+	return in.Future && in.Loc == nil || in.Spot > 0 && in.Opens >= 12*time.Hour && in.Opens+in.Spot > 24*time.Hour
 }
 
 func dailySchedule(in Instrument, n int) Schedule {
@@ -112,13 +106,13 @@ func intradaySchedule(in Instrument, interval string, iv Interval, eth, rth bool
 		if in.opensTheEveBefore() {
 			addOvernightSessions(&week, weekdaysSunThu, in.Opens, in.Spot, step)
 		} else {
-			assignSessions(&week, weekdaysMonFri, []session{{in.Opens, in.Opens + in.Spot}}, step)
+			addOvernightSessions(&week, weekdaysMonFri, in.Opens, in.Spot, step)
 		}
 
 	case in.FX:
 		assignSessions(&week, weekdaysMonFri, []session{{0, 24 * time.Hour}}, step)
 
-	case in.Future: // CME futures
+	case in.Future && in.Loc == nil: // CME futures
 		if rth {
 			assignSessions(&week, weekdaysMonFri, []session{{hm(9, 30), hm(16, 15)}}, step)
 		} else {

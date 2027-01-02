@@ -120,13 +120,14 @@ func (iv Interval) Starts(loc *time.Location) func(t int64) int64 {
 
 // Starts tells when the bar of iv holding a time opens, in's sessions kept:
 // eth and rth are ScheduleFor's. Hours of China's futures and biquote's are
-// cut by the clock, whatever the session.
+// cut by the clock, whatever the session; a bridge's by its session on any
+// day, as which weekdays it trades is not known.
 func (in Instrument) Starts(iv Interval, eth, rth bool) func(t int64) int64 {
 	if iv.Intraday() {
 		if IsCnFuture(in.ID) || IsBiquote(in.ID) {
 			return iv.Starts(time.UTC)
 		}
-		if s := ScheduleFor(in.ID, iv.Key(), eth, rth); s.Active() {
+		if s := ScheduleFor(in, iv.Key(), eth, rth); s.Active() && !IsBridge(in.ID) {
 			return s.starts()
 		}
 	}

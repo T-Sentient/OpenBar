@@ -214,6 +214,9 @@ func InstrumentOf(id string) (Instrument, bool) {
 	if in, ok := cnFutureOf(id); ok {
 		return in, true
 	}
+	if in, ok := bridgeOf(id); ok {
+		return in, true
+	}
 	if in, ok := historyOf(id); ok {
 		return in, true
 	}

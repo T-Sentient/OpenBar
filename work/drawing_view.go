@@ -94,7 +94,8 @@ func (a *application) schedule() market.Schedule {
 	}
 	var sc market.Schedule
 	if !renko {
-		sc = market.ScheduleFor(a.symbol, intradayOf(a.interval), key.eth, key.rth)
+		in, _ := a.daySession(a.symbol)
+		sc = market.ScheduleFor(in, intradayOf(a.interval), key.eth, key.rth)
 	}
 	a.schedKey, a.schedCache = key, sc
 	return sc

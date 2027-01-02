@@ -202,10 +202,11 @@ type Size struct{ Cap, Turnover float64 }
 
 // tvTickers are the names TradingView may have the stock id under: a US one
 // trades on an exchange OpenBar's name does not tell, the over-the-counter
-// market last. None for what has no size: a future, an index, a pair.
+// market last. None for what has no size: a future, an index, a pair; nor for
+// a bridge's market, whose name is the user's own.
 func tvTickers(id string) []string {
 	in, ok := InstrumentOf(id)
-	if !ok || in.Index || in.Future || in.FX || in.Spot > 0 || IsCnFuture(id) {
+	if !ok || in.Index || in.Future || in.FX || in.Spot > 0 || IsCnFuture(id) || IsBridge(id) {
 		return nil
 	}
 	prefix, code, _ := strings.Cut(id, ":")

@@ -360,9 +360,9 @@ func IsEastmoney(id string) bool {
 }
 
 // IsListed is whether a market is one of an exchange's, a future, a stock
-// or an index, rather than Binance's.
+// or an index, or of a source of the user's own, rather than Binance's.
 func IsListed(id string) bool {
-	return IsYahoo(id) || IsEastmoney(id) || IsCnFuture(id) || IsPSX(id) || IsMOEX(id) || IsTadawul(id) || DaysOnly(id) || IsCryptoCap(id) || IsHistory(id)
+	return IsBridge(id) || IsYahoo(id) || IsEastmoney(id) || IsCnFuture(id) || IsPSX(id) || IsMOEX(id) || IsTadawul(id) || DaysOnly(id) || IsCryptoCap(id) || IsHistory(id)
 }
 
 // session is when a market trades on a day, from its open: the morning's and
